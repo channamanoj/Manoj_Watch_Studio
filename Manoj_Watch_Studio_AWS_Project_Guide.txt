@@ -1,0 +1,388 @@
+MANOJ WATCH STUDIO
+AWS SERVERLESS E-COMMERCE PROJECT
+=================================
+
+1. PROJECT OBJECTIVE
+--------------------
+Build an e-commerce website for watches using AWS serverless services.
+
+Features:
+- Men's and women's watch collections
+- Product search and price filtering
+- Guest browsing without login
+- Guest wishlist stored in the browser
+- Planned: Cognito login, registration and permanent account wishlist
+
+Use region us-east-1 for the regional services in this project.
+Cognito integration, product images and custom domains are deferred.
+The application HTML and Python code already provided are not repeated here.
+
+2. CREATE DYNAMODB TABLES
+------------------------
+AWS Console > DynamoDB > Create table
+
+Table 1 - Product catalogue
+Table name: watch_products
+Partition key: product_id
+Partition key type: String
+Sort key: None
+Capacity mode: On-demand
+
+Table 2 - Personal wishlist
+Table name: watch_wishlist
+Partition key: user_id
+Partition key type: String
+Sort key: product_id
+Sort key type: String
+Capacity mode: On-demand
+
+Keep the watch_wishlist table empty. The application will populate it after
+authenticated wishlist integration.
+
+3. INSERT PRODUCTS INTO DYNAMODB
+--------------------------------
+DynamoDB > Explore items > watch_products > Create item > JSON view.
+Copy and paste each JSON object separately and create the item.
+The following are demonstration product records and prices.
+
+MEN'S COLLECTION
+
+Product 1 - Casio Edifice
+{
+    "product_id": {
+        "S": "W001"
+    },
+    "brand": {
+        "S": "Casio"
+    },
+    "model": {
+        "S": "Edifice"
+    },
+    "category": {
+        "S": "men"
+    },
+    "price": {
+        "N": "5995"
+    }
+}
+
+Product 2 - Fastrack Royale
+{
+    "product_id": {
+        "S": "W002"
+    },
+    "brand": {
+        "S": "Fastrack"
+    },
+    "model": {
+        "S": "Royale"
+    },
+    "category": {
+        "S": "men"
+    },
+    "price": {
+        "N": "2995"
+    }
+}
+
+Product 3 - HMT Kohinoor
+{
+    "product_id": {
+        "S": "W003"
+    },
+    "brand": {
+        "S": "HMT"
+    },
+    "model": {
+        "S": "Kohinoor"
+    },
+    "category": {
+        "S": "men"
+    },
+    "price": {
+        "N": "2499"
+    }
+}
+
+Product 4 - Sonata Northern Lights
+{
+    "product_id": {
+        "S": "W004"
+    },
+    "brand": {
+        "S": "Sonata"
+    },
+    "model": {
+        "S": "Northern Lights"
+    },
+    "category": {
+        "S": "men"
+    },
+    "price": {
+        "N": "1999"
+    }
+}
+
+WOMEN'S COLLECTION
+
+Product 5 - Titan Raga
+{
+    "product_id": {
+        "S": "W005"
+    },
+    "brand": {
+        "S": "Titan"
+    },
+    "model": {
+        "S": "Raga"
+    },
+    "category": {
+        "S": "women"
+    },
+    "price": {
+        "N": "4995"
+    }
+}
+
+Product 6 - Sonata Poze
+{
+    "product_id": {
+        "S": "W006"
+    },
+    "brand": {
+        "S": "Sonata"
+    },
+    "model": {
+        "S": "Poze"
+    },
+    "category": {
+        "S": "women"
+    },
+    "price": {
+        "N": "1499"
+    }
+}
+
+Product 7 - Fastrack Analog
+{
+    "product_id": {
+        "S": "W007"
+    },
+    "brand": {
+        "S": "Fastrack"
+    },
+    "model": {
+        "S": "Analog"
+    },
+    "category": {
+        "S": "women"
+    },
+    "price": {
+        "N": "2499"
+    }
+}
+
+Product 8 - Casio Sheen
+{
+    "product_id": {
+        "S": "W008"
+    },
+    "brand": {
+        "S": "Casio"
+    },
+    "model": {
+        "S": "Sheen"
+    },
+    "category": {
+        "S": "women"
+    },
+    "price": {
+        "N": "6999"
+    }
+}
+
+4. CREATE AWS LAMBDA FUNCTION
+-----------------------------
+AWS Console > Lambda > Create function > Author from scratch.
+
+Function name: manoj-watch-studio
+Runtime: Python 3.12
+Architecture: x86_64
+Memory: 256 MB
+Timeout: 15 seconds
+Region: us-east-1
+Handler: lambda_function.lambda_handler
+
+5. ADD FRONTEND AND BACKEND FILES
+--------------------------------
+Inside the Lambda code editor, add the two files already provided:
+
+manoj-watch-studio/
+    index.html          - Frontend website
+    lambda_function.py  - Backend and DynamoDB operations
+
+Replace the existing file contents with the provided versions.
+Click Deploy.
+
+6. CONFIGURE LAMBDA IAM PERMISSIONS
+---------------------------------
+Lambda > Configuration > Permissions > Execution role.
+Attach permissions restricted to the correct DynamoDB table ARNs.
+
+watch_products:
+    dynamodb:Scan
+    dynamodb:GetItem
+
+watch_wishlist:
+    dynamodb:PutItem
+    dynamodb:Query
+    dynamodb:DeleteItem
+
+Retain the Lambda basic CloudWatch logging permissions.
+
+7. TEST LAMBDA
+--------------
+Lambda > Test > Create or edit test event.
+
+Test event: GetWebsite
+
+{
+    "httpMethod": "GET",
+    "queryStringParameters": null,
+    "body": null
+}
+
+Expected: HTTP status 200 and HTML content.
+
+Test event: GetProducts
+
+{
+    "httpMethod": "GET",
+    "queryStringParameters": {
+        "action": "products"
+    },
+    "body": null
+}
+
+Expected: HTTP status 200 and eight product records.
+
+8. CREATE API GATEWAY
+---------------------
+API Gateway > Create API > REST API.
+
+API name: watch-api
+API type: REST API
+Resource: /
+Method: GET
+Integration: Lambda function
+Lambda function: manoj-watch-studio
+Lambda proxy integration: Enabled
+Authorization: None
+API key required: No
+
+Allow API Gateway to invoke Lambda.
+Click Deploy API, select or create the stage shop, and deploy.
+
+Only GET on the root resource is required for the guest website.
+Do not expose personal wishlist methods without authentication.
+
+9. ACCESS AND TEST THE WEBSITE
+------------------------------
+Website URL:
+https://hwpi5ysk1e.execute-api.us-east-1.amazonaws.com/shop
+
+Product API URL:
+https://hwpi5ysk1e.execute-api.us-east-1.amazonaws.com/shop?action=products
+
+If creating a different API, use its invoke URL and update the CALLBACK
+setting in the updated frontend before deploying it.
+
+Test the following:
+[ ] Website opens without login
+[ ] All eight watch products display
+[ ] Men's collection displays correctly
+[ ] Women's collection displays correctly
+[ ] Product search works
+[ ] Price filtering works
+[ ] Guest can add or remove a watch from their wishlist
+[ ] Guest wishlist survives a page refresh in the same browser
+
+The guest wishlist uses localStorage and is not written to DynamoDB.
+
+10. AMAZON COGNITO - CONFIGURATION FOR LATER
+--------------------------------------------
+Cognito > User pools > Create user pool.
+
+Pool type: User Pool
+Application type: Single-page application (SPA)
+App Client name: watch-studio-app
+Sign-in identifier: Email
+Self-registration: Enabled
+Client secret: None
+OAuth grant: Authorization code grant
+OpenID scopes: openid, email
+Domain: AWS-provided Cognito domain
+
+Existing project configuration:
+User Pool ID: us-east-1_wuwHEWhri
+App Client ID: 5jafij25p287u8f68nm91kev1n
+Cognito domain:
+https://us-east-1wuwhewhri.auth.us-east-1.amazoncognito.com
+
+Allowed callback URL and allowed sign-out URL:
+https://hwpi5ysk1e.execute-api.us-east-1.amazonaws.com/shop
+
+The callback and sign-out URLs must match the frontend configuration.
+Cognito integration is deferred, as requested.
+
+11. HTTP METHODS IN THE COMPLETE PROJECT
+----------------------------------------
+GET     /           Public website and catalogue
+GET     /wishlist   Retrieve the authenticated user's wishlist
+POST    /wishlist   Add a product to the authenticated user's wishlist
+DELETE  /wishlist   Remove a product from the authenticated user's wishlist
+
+The three wishlist methods will require the Cognito authorizer.
+PUT is not required in this project.
+Guest browsing and guest wishlists require only the public GET method.
+
+12. ARCHITECTURE
+----------------
+Guest / Customer
+        |
+        v
+Amazon API Gateway (REST API)
+        |
+        v
+AWS Lambda
+    |-- index.html (frontend)
+    |-- lambda_function.py (backend)
+        |
+        v
+Amazon DynamoDB
+    |-- watch_products
+    |-- watch_wishlist
+
+Amazon Cognito: authentication and verified identity (integration deferred)
+AWS IAM: permissions
+Amazon CloudWatch: execution logs and troubleshooting
+
+13. AWS SERVICES
+----------------
+1. AWS Lambda       - Application frontend and backend
+2. API Gateway      - HTTP API management
+3. DynamoDB         - Product and wishlist data
+4. Amazon Cognito   - User authentication (integration deferred)
+5. AWS IAM          - Access management
+6. CloudWatch       - Logging and monitoring
+
+Future enhancements:
+- Amazon S3 for watch photographs
+- CloudFront for image delivery
+- Route 53 for custom domain DNS
+- AWS Certificate Manager for HTTPS certificates
+
+END OF GUIDE
+
+This document is a project setup reference, not a verification of the live
+AWS configuration. The application source files are supplied separately.
