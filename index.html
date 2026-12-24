@@ -1,0 +1,406 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manoj Watch Studio</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #101010;
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    background: #080808;
+    padding: 22px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #bfa15d;
+}
+
+.logo {
+    color: #d4af37;
+    font-size: 24px;
+    letter-spacing: 4px;
+    font-family: Georgia, serif;
+}
+
+nav button {
+    background: transparent;
+    border: none;
+    color: white;
+    padding: 12px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+nav button:hover {
+    color: #d4af37;
+}
+
+.hero {
+    text-align: center;
+    padding: 85px 20px;
+    background: radial-gradient(
+        ellipse at center, #39301e, #101010 75%
+    );
+}
+
+.hero h1 {
+    font-family: Georgia, serif;
+    font-size: clamp(36px, 6vw, 65px);
+    color: #d4af37;
+    margin: 15px;
+}
+
+.hero p {
+    color: #cccccc;
+    letter-spacing: 3px;
+}
+
+.gold-button {
+    background: #d4af37;
+    color: #111;
+    border: none;
+    padding: 13px 25px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.filters {
+    padding: 25px;
+    text-align: center;
+}
+
+.filters button {
+    background: #202020;
+    color: white;
+    border: 1px solid #d4af37;
+    border-radius: 5px;
+    padding: 12px 22px;
+    margin: 5px;
+    cursor: pointer;
+}
+
+.filters button:hover {
+    background: #d4af37;
+    color: black;
+}
+
+#search {
+    display: block;
+    width: 85%;
+    max-width: 450px;
+    margin: 15px auto;
+    padding: 14px;
+    background: #202020;
+    border: 1px solid #555;
+    border-radius: 6px;
+    color: white;
+}
+
+#section-title {
+    text-align: center;
+    color: #d4af37;
+    font-family: Georgia, serif;
+}
+
+.products {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit, minmax(240px, 1fr)
+    );
+    gap: 25px;
+    padding: 30px 6%;
+}
+
+.card {
+    background: #1b1b1b;
+    border: 1px solid #333;
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+    position: relative;
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-6px);
+    border-color: #d4af37;
+}
+
+.card img {
+    width: 100%;
+    height: 230px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #eee;
+}
+
+.watch-placeholder {
+    height: 230px;
+    display: grid;
+    place-items: center;
+    font-size: 90px;
+    background: #282828;
+    border-radius: 8px;
+}
+
+.brand {
+    color: #d4af37;
+    letter-spacing: 2px;
+    margin-top: 18px;
+}
+
+.price {
+    font-size: 22px;
+    color: #d4af37;
+}
+
+.heart {
+    position: absolute;
+    top: 25px;
+    right: 25px;
+    border: none;
+    background: #111;
+    color: white;
+    border-radius: 50%;
+    width: 42px;
+    height: 42px;
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.heart:hover {
+    color: #ff5263;
+}
+
+footer {
+    text-align: center;
+    padding: 35px;
+    color: #999;
+    border-top: 1px solid #333;
+}
+
+#notice {
+    text-align: center;
+    color: #d4af37;
+    padding: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">MANOJ WATCH STUDIO</div>
+
+    <nav>
+        <button onclick="showProducts('all')">Home</button>
+        <button onclick="showProducts('men')">Men</button>
+        <button onclick="showProducts('women')">Women</button>
+        <button onclick="login()">Login</button>
+        <button onclick="showWishlist()">♡ Wishlist</button>
+    </nav>
+</header>
+
+<section class="hero">
+    <p>TIMELESS ELEGANCE</p>
+    <h1>Wear Your Legacy.</h1>
+    <p>Discover watches that define your personality.</p>
+
+    <button class="gold-button"
+        onclick="document.getElementById('catalogue')
+        .scrollIntoView({behavior:'smooth'})">
+        Explore Collection
+    </button>
+</section>
+
+<section id="catalogue">
+
+    <div class="filters">
+        <button onclick="showProducts('all')">
+            All Watches
+        </button>
+        <button onclick="showProducts('men')">
+            Men's Collection
+        </button>
+        <button onclick="showProducts('women')">
+            Women's Collection
+        </button>
+    </div>
+
+    <input id="search" type="search"
+        placeholder="Search brand or watch..."
+        oninput="renderProducts()">
+
+    <h2 id="section-title">Our Collection</h2>
+
+    <p id="notice"></p>
+
+    <div id="products" class="products"></div>
+
+</section>
+
+<footer>
+    <h3>MANOJ WATCH STUDIO</h3>
+    <p>Elegance. Precision. Personality.</p>
+    <p>Powered by AWS Serverless Architecture</p>
+</footer>
+
+<script>
+
+let products = [];
+let category = 'all';
+
+function notice(message) {
+    document.getElementById('notice').textContent = message;
+}
+
+// API URL independent of stage name
+
+function apiURL(action) {
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('action', action);
+    return url;
+}
+
+// Fetch products from Lambda
+
+async function loadProducts() {
+
+    try {
+        const response = await fetch(apiURL('products'));
+
+        if (!response.ok) {
+            throw new Error('Unable to load products');
+        }
+
+        products = await response.json();
+        renderProducts();
+
+    } catch (error) {
+        notice(error.message);
+    }
+}
+
+// Filter men's and women's watches
+
+function showProducts(selected) {
+
+    category = selected;
+
+    document.getElementById('section-title').textContent =
+        selected === 'men' ? "Men's Collection" :
+        selected === 'women' ? "Women's Collection" :
+        'Our Collection';
+
+    notice('');
+    renderProducts();
+}
+
+// Display product cards safely
+
+function renderProducts() {
+
+    const container = document.getElementById('products');
+    const search = document.getElementById('search')
+        .value.toLowerCase();
+
+    container.replaceChildren();
+
+    const filtered = products.filter(product => {
+
+        const matchesCategory =
+            category === 'all' ||
+            product.category === category;
+
+        const matchesSearch =
+            (product.brand + ' ' + product.model)
+            .toLowerCase().includes(search);
+
+        return matchesCategory && matchesSearch;
+    });
+
+    filtered.forEach(product => {
+
+        const card = document.createElement('article');
+        card.className = 'card';
+
+        const heart = document.createElement('button');
+        heart.className = 'heart';
+        heart.textContent = '♡';
+        heart.setAttribute('aria-label', 'Add to wishlist');
+        heart.onclick = () => addWishlist(product.product_id);
+
+        if (product.image_url &&
+            product.image_url.startsWith('https://')) {
+
+            const image = document.createElement('img');
+            image.src = product.image_url;
+            image.alt = product.model;
+            image.loading = 'lazy';
+            card.appendChild(image);
+
+        } else {
+
+            const placeholder = document.createElement('div');
+            placeholder.className = 'watch-placeholder';
+            placeholder.textContent = '⌚';
+            card.appendChild(placeholder);
+        }
+
+        const brand = document.createElement('p');
+        brand.className = 'brand';
+        brand.textContent = product.brand;
+
+        const model = document.createElement('h3');
+        model.textContent = product.model;
+
+        const price = document.createElement('p');
+        price.className = 'price';
+        price.textContent = '₹' +
+            Number(product.price).toLocaleString('en-IN');
+
+        card.append(heart, brand, model, price);
+        container.appendChild(card);
+    });
+
+    if (!filtered.length) {
+        notice('No watches found.');
+    }
+}
+
+// Authentication will be integrated with Cognito
+
+function login() {
+    notice('Secure Cognito login will be enabled in Phase 2.');
+}
+
+function addWishlist(productId) {
+    notice('Please log in to save watches to your wishlist.');
+}
+
+function showWishlist() {
+    notice('Please log in to view your personal wishlist.');
+}
+
+loadProducts();
+
+</script>
+
+</body>
+</html>
